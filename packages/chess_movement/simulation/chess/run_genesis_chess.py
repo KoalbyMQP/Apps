@@ -1,5 +1,6 @@
 import os
 import time
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 from simulation.genesis_setup import GenesisSetup
 from simulation.sim_arm_controller import SimArmController
@@ -35,19 +36,27 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
 
     urdf = os.path.join(
-        here,
-        "..",
-        "master_magnet_hand_v5",
+        os.path.dirname(_SCRIPT_DIR),
+        "master_assembly_v6",
         "urdf",
-        "master_magnet_hand_v5.urdf"
+        "master_assembly_v6.urdf"
     )
 
     print("Initializing Genesis...")
     sim = GenesisSetup(urdf, show_viewer=True)
     sim.setup()
 
-    print("Initializing simulated arm...")
-    arm = SimArmController(
+    print("Initializing simulated arms...")
+
+    left_arm = SimArmController(
+        sim.scene,
+        sim.robot,
+        urdf,
+        "left",
+        sim.piece_ent
+    )
+
+    right_arm = SimArmController(
         sim.scene,
         sim.robot,
         urdf,
@@ -55,10 +64,12 @@ def main():
         sim.piece_ent
     )
 
-    movement = MovementSystem(arm)
+    left_movement = MovementSystem(left_arm)
+    right_movement = MovementSystem(right_arm)
 
     game = ChessOrchestrator(
-        movement,
+        left_movement=left_movement,
+        right_movement=right_movement,
         board_length=0.2032,
         board_y0=sim.BOARD_Y0
     )

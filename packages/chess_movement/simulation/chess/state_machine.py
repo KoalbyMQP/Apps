@@ -54,6 +54,7 @@ class Robot:
         self.current_arm_side = None
         self.holding_piece = False
         self.turn_finished = False
+        self.first_turn = True
 
         self.magnet_is_on = False
         self.magnet_on_since = None
@@ -216,17 +217,21 @@ class Robot:
         return bool(self.plan)
 
     def handle_instruction_received(self):
-        self.enter_home()
+        if self.first_turn:
+            self.enter_home("right")
+        else:
+            self.enter_home()
 
     # ------------------------------------------------------------------ #
     # HOME
     # ------------------------------------------------------------------ #
-    def enter_home(self):
+    def enter_home(self, arm_side=None):
         print("-> HOME")
         self.set_state(RobotState.HOME)
-        #self.send_motion("home")    # logic here (home pose)
-        #arm_side = self.plan[0][2] if self.plan else self.current_arm_side
-        arm_side = self.plan[0][2] if self.plan else None
+
+        if arm_side is None:
+            arm_side = self.plan[0][2] if self.plan else self.current_arm_side
+
         self.current_arm_side = arm_side
         self.chess.go_home(arm_side)
         self.handle_home_reached()
@@ -235,24 +240,37 @@ class Robot:
         if self.turn_finished:
             self.enter_idle()
         else:
-            self.enter_way_point()
+            self.enter_way_point(self.current_arm_side)
 
     # ------------------------------------------------------------------ #
     # WAY POINT
     # ------------------------------------------------------------------ #
-    def enter_way_point(self):
+    def enter_way_point(self, arm_side=None):
         print("-> WAY_POINT")
         self.set_state(RobotState.WAY_POINT)
-        #self.send_motion("way_point")   # logic here (safe hover pose above board)
-        arm_side = self.plan[0][2] if self.plan else None
+
+        if arm_side is None:
+            arm_side = self.plan[0][2] if self.plan else self.current_arm_side
+
+        self.current_arm_side = arm_side
         self.chess.go_to_waypoint(arm_side)
         self.handle_way_point_reached()
-    
+        
     def handle_way_point_reached(self):
         if self.turn_finished:
-            self.enter_home()
+            self.enter_idle()
+
+        elif self.first_turn and self.current_arm_side == "right":
+            self.enter_home("left")
+
+        elif self.first_turn and self.current_arm_side == "left":
+            self.first_turn = False
+            self.current_arm_side = self.plan[0][2]
+            self.enter_move_hand_to_target()
+
         elif not self.plan:
             self.enter_finish_turn()
+
         else:
             self.enter_move_hand_to_target()
 
@@ -422,7 +440,7 @@ class Robot:
 
     def handle_finish_turn_complete(self):
         self.turn_finished = True
-        self.enter_way_point()
+        self.enter_idle()
 
     # ------------------------------------------------------------------ #
     # ERROR

@@ -163,7 +163,7 @@ class MovementSystem:
         :return: NA
         """
         self.arm.move_joints(self.home_stop, speed)
-        self.arm.move_joints(self.rest_arm, speed)
+        #self.arm.move_joints(self.rest_arm, speed)
 
 # Testing ==============================================================================================================
 

@@ -62,9 +62,9 @@ class ArmController(ABC):
     IK_GATE_ROT = 20.0  # deg
 
     # Motion limits:
-    ARM_SPEED = 3  # rad/s cruise
-    ARM_ACCEL = 1  # rad/s^2
-    RACK_SPEED = 0.05  # m/s cruise (URDF velocity limit on the rack joint is 0.1)
+    ARM_SPEED = 5#3  # rad/s cruise
+    ARM_ACCEL = 2#1  # rad/s^2
+    RACK_SPEED = 1#0.05  # m/s cruise (URDF velocity limit on the rack joint is 0.1)
     RACK_ACCEL = 0.5  # m/s^2
     DT = 0.005  # control tick (sim: physics dt; hardware: its own loop rate)
     SETTLE_TOL = 0.01  # rad, "arrived" threshold

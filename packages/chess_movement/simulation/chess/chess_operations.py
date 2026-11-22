@@ -51,15 +51,28 @@ class ChessOrchestrator:
         if location[0] == "graveyard":
             index = location[1]
             col, row = divmod(index, 8)
+            x = self.GRAVEYARD_X0 + index * self.GRAVEYARD_PITCH
+            return "left" if x < 0 else "right"
 
-            x = self.board_length / 2 + 0.009 + (col + 0.5) * self.SQUARE
-        else:
-            x, y = self.board_conversion(location)
+        file = location[0]
+        return "right" if file <= 4 else "left"
+    
+    def can_reach(self, arm_side, location):
+        if location == self.HANDOFF_LOCATION:
+            return True
 
-        if x < 0:
-            return "left"
-        else:
-            return "right"
+        if location[0] == "graveyard":
+            return self.get_arm_side(location) == arm_side
+
+        file = location[0]
+
+        if arm_side == "right":
+            return 0 <= file <= 4
+
+        if arm_side == "left":
+            return 3 <= file <= 7
+
+        return False
         
     def select_arm(self, location):
         if self.get_arm_side(location) == "left":
@@ -69,15 +82,23 @@ class ChessOrchestrator:
 
     def add_transfer_to_plan(self, plan, start_location, end_location):
         start_arm = self.get_arm_side(start_location)
-        end_arm = self.get_arm_side(end_location)
 
         plan.append(("pick", start_location, start_arm))
 
-        if start_arm != end_arm:
-            plan.append(("place", self.HANDOFF_LOCATION, start_arm))
-            plan.append(("pick", self.HANDOFF_LOCATION, end_arm))
+        if self.can_reach(start_arm, end_location):
+            plan.append(("place", end_location, start_arm))
 
-        plan.append(("place", end_location, end_arm))
+        else:
+            other_arm = "left" if start_arm == "right" else "right"
+
+            if not self.can_reach(other_arm, end_location):
+                raise ValueError(
+                    f"Neither arm can reach destination: {end_location}"
+                )
+
+            plan.append(("place", self.HANDOFF_LOCATION, start_arm))
+            plan.append(("pick", self.HANDOFF_LOCATION, other_arm))
+            plan.append(("place", end_location, other_arm))
 
     def move_to_square(self, location, arm_side):
         movement = self.get_movement(arm_side)
