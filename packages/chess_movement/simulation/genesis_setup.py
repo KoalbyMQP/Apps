@@ -163,8 +163,8 @@ class GenesisSetup:
             if (chess.square_file(sq) + chess.square_rank(sq)) % 2 == 0:
                 x, y = self.square_center(sq)
                 self.scene.add_entity(
-                    gs.morphs.Box(size=(self.SQUARE, self.SQUARE, 0.0015),
-                                  pos=(x, y, self.BOARD_TOP_Z + 0.00075),
+                    gs.morphs.Box(size=(self.SQUARE, self.SQUARE, 0.0025),
+                                  pos=(x, y, self.BOARD_TOP_Z - 0.00075),
                                   fixed=True, collision=False),
                     surface=gs.surfaces.Default(color=self.LIGHT_SQ_COLOR),
                 )

@@ -30,7 +30,7 @@ class Game:
         self.typeless_state = "BBBBBBBBBBBBBBBB32WWWWWWWWWWWWWWWW"
         self.robot_team = "black"
         self.last_game_state = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" # Default game starting position.
-        self.current_game_state = None
+        self.current_game_state = self.last_game_state
         self.new_game_state = None
         self.stockfish = Stockfish(path="/usr/games/stockfish")
 
@@ -129,9 +129,11 @@ class Game:
 
         :return: NA
         """
+
         if self.current_game_state is None:
             self.current_game_state = self.last_game_state
-        else:
+
+        elif simplify(self.current_game_state) != self.typeless_state:
             self.last_game_state = self.current_game_state
             self.current_game_state = self.find_current_state(self.typeless_state)
 
@@ -139,12 +141,29 @@ class Game:
         self.update_game(move)
         self.chess_operations.pending_moves.append(move)
 
-        try:
-            while True:
-                self.robot.robot_loop()
-                time.sleep(self.robot.loop_period)
-        finally:
-            self.robot.emergency_shutdown()
+
+def simplify(aFEN):
+    """
+    Summary: Given a full FEN string, return the typeless representation: rank 8 -> rank 1, one pass per rank,
+             'W' for white pieces, 'B' for black pieces, digits for empty squares (counts are per-rank).
+
+    :param aFEN: full FEN string.
+    :return: typeless state string, same format as self.typeless_state.
+    """
+    typeless = ""
+    for rank in aFEN.split()[0].split("/"):
+        empties = 0
+        for c in rank:
+            if c.isdigit():
+                empties += int(c)
+            else:
+                if empties:
+                    typeless += str(empties)
+                    empties = 0
+                typeless += "W" if c.isupper() else "B"
+        if empties:
+            typeless += str(empties)
+    return typeless
 
 # Main =================================================================================================================
 
@@ -153,7 +172,19 @@ def main():
     # Test Game.py -----------------------------------------------------------------------------------------------------
 
     game = Game()
-    game.take_turn()
+    game.typeless_state = simplify(game.current_game_state)
+
+    while True:
+        if chess.Board(game.current_game_state).outcome() is not None:
+            break
+
+        game.take_turn()
+
+        while game.chess_operations.pending_moves or game.robot.robot_state != RobotState.IDLE:
+            game.robot.robot_loop()
+            time.sleep(game.robot.loop_period)
+
+        game.typeless_state = simplify(game.current_game_state)
 
 
 if __name__ == "__main__":

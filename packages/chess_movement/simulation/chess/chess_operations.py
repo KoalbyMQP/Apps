@@ -352,14 +352,14 @@ class ChessOrchestrator:
             movement = self.get_movement(arm_side)
             movement.home()
 
-    def go_to_waypoint(self, arm_side=None):
-        print(f"Waypoint command sent to: {arm_side}")
+    def go_to_waypoint(self, arm_side=None, start="home"):
+        print(f"Waypoint command sent to: {arm_side} (from {start})")
         if arm_side is None:
-            self.left_movement.waypoint("home")
-            self.right_movement.waypoint("home")
+            self.left_movement.waypoint(start)
+            self.right_movement.waypoint(start)
         else:
             movement = self.get_movement(arm_side)
-            movement.waypoint("home")
+            movement.waypoint(start)
 
     def toggle_grasp(self, location, arm_side, piece_type=None):
         movement = self.get_movement(arm_side)

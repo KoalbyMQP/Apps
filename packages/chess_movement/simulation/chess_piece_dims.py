@@ -6,10 +6,10 @@ stroke at the 0.621 travel anchor."""
 import chess
 
 PIECE_DIMS = {
-    chess.PAWN:   (0.0100, 0.0297),
-    chess.ROOK:   (0.0100, 0.0394),
-    chess.KNIGHT: (0.0100, 0.0378),
-    chess.BISHOP: (0.0100, 0.0399),
-    chess.QUEEN:  (0.0100, 0.0450),
-    chess.KING:   (0.0100, 0.0450),
+    chess.PAWN:   (0.0100, 0.0290),
+    chess.ROOK:   (0.0100, 0.0385),
+    chess.KNIGHT: (0.0100, 0.0370),
+    chess.BISHOP: (0.0100, 0.0390),
+    chess.QUEEN:  (0.0100, 0.0440),
+    chess.KING:   (0.0100, 0.0440),
 }

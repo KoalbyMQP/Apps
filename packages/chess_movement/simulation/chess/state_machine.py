@@ -245,7 +245,7 @@ class Robot:
     # ------------------------------------------------------------------ #
     # WAY POINT
     # ------------------------------------------------------------------ #
-    def enter_way_point(self, arm_side=None):
+    def enter_way_point(self, arm_side=None, start="home"):
         print("-> WAY_POINT")
         self.set_state(RobotState.WAY_POINT)
 
@@ -253,7 +253,7 @@ class Robot:
             arm_side = self.plan[0][2] if self.plan else self.current_arm_side
 
         self.current_arm_side = arm_side
-        self.chess.go_to_waypoint(arm_side)
+        self.chess.go_to_waypoint(arm_side, start=start)
         self.handle_way_point_reached()
         
     def handle_way_point_reached(self):
@@ -363,12 +363,12 @@ class Robot:
                 next_arm_side = self.plan[0][2]
 
                 if next_arm_side != self.current_arm_side:
-                    self.chess.go_to_waypoint(self.current_arm_side)
+                    self.chess.go_to_waypoint(self.current_arm_side, start="board")
                     self.current_arm_side = next_arm_side
 
                 self.enter_move_hand_to_target()
             else:
-                self.enter_way_point()
+                self.enter_way_point(start="board")
 
     # ------------------------------------------------------------------ #
     # RELEASE
