@@ -18,6 +18,10 @@ class ChessOrchestrator:
         self.GRAVEYARD_X0 = 0.30  # World-space X of first graveyard slot
         self.GRAVEYARD_Y = 0.10   # World-space Y of graveyard row
         self.GRAVEYARD_PITCH = 0.02
+        self.graveyard_next_slot = {
+            "left": 2,
+            "right": 2
+        }
         self.HANDOFF_LOCATION = (
             0.0,
             board_y0 + board_length + 0.02
@@ -33,6 +37,7 @@ class ChessOrchestrator:
         self.CAPTURE_GRAVEYARD_START = 4
 
         self.graveyard = []
+        self.pending_graveyard_locations = []
         self.board = chess.Board()
         self.pending_moves = []  # UCI strings queued by game.py; state machine pops them
         # self.color = color
@@ -47,29 +52,35 @@ class ChessOrchestrator:
 
         return (world_x, world_y)
 
+    def next_graveyard_location(self, arm_side):
+        slot = self.graveyard_next_slot[arm_side]
+
+        if slot >= 16:
+            raise ValueError(f"{arm_side} graveyard is full")
+
+        self.graveyard_next_slot[arm_side] += 1
+
+        return ("graveyard", arm_side, slot)
+
     def get_arm_side(self, location):
         if location[0] == "graveyard":
-            index = location[1]
-            col, row = divmod(index, 8)
-            x = self.GRAVEYARD_X0 + index * self.GRAVEYARD_PITCH
-            return "left" if x < 0 else "right"
+            if len(location) == 3:
+                return location[1]
+            raise ValueError(f"Graveyard location has no side: {location}")
 
         file = location[0]
-        return "right" if file <= 4 else "left"
+        return "left" if file <= 4 else "right"
     
     def can_reach(self, arm_side, location):
-        if location == self.HANDOFF_LOCATION:
-            return True
-
         if location[0] == "graveyard":
-            return self.get_arm_side(location) == arm_side
+            return len(location) == 3 and location[1] == arm_side
 
         file = location[0]
 
-        if arm_side == "right":
+        if arm_side == "left":
             return 0 <= file <= 4
 
-        if arm_side == "left":
+        if arm_side == "right":
             return 3 <= file <= 7
 
         return False
@@ -81,24 +92,81 @@ class ChessOrchestrator:
             return self.right_movement
 
     def add_transfer_to_plan(self, plan, start_location, end_location):
-        start_arm = self.get_arm_side(start_location)
 
-        plan.append(("pick", start_location, start_arm))
+        # Moving a captured piece into a graveyard
+        if end_location[0] == "graveyard":
+            possible_arms = [
+                side for side in ("right", "left")
+                if self.can_reach(side, start_location)
+            ]
 
-        if self.can_reach(start_arm, end_location):
-            plan.append(("place", end_location, start_arm))
+            if not possible_arms:
+                raise ValueError(f"No arm can reach starting location: {start_location}")
 
+            arm = possible_arms[0]
+            end_location = self.next_graveyard_location(arm)
+            self.pending_graveyard_locations.append(end_location)
+
+            plan.append(("pick", start_location, arm))
+            plan.append(("place", end_location, arm))
+            return
+
+        # Retrieving a promotion piece from a graveyard
+        if start_location[0] == "graveyard":
+            possible_arms = [
+                side for side in ("right", "left")
+                if self.can_reach(side, end_location)
+            ]
+
+            if not possible_arms:
+                raise ValueError(f"No arm can reach destination: {end_location}")
+
+            arm = possible_arms[0]
+            slot = start_location[1]
+            start_location = ("graveyard", arm, slot)
+
+            plan.append(("pick", start_location, arm))
+            plan.append(("place", end_location, arm))
+            return
+
+        # Normal board-to-board movement
+        right_can_reach_both = (
+            self.can_reach("right", start_location)
+            and self.can_reach("right", end_location)
+        )
+
+        left_can_reach_both = (
+            self.can_reach("left", start_location)
+            and self.can_reach("left", end_location)
+        )
+
+        if right_can_reach_both:
+            arm = "right"
+        elif left_can_reach_both:
+            arm = "left"
         else:
+            start_arms = [
+                side for side in ("right", "left")
+                if self.can_reach(side, start_location)
+            ]
+
+            if not start_arms:
+                raise ValueError(f"No arm can reach starting location: {start_location}")
+
+            start_arm = start_arms[0]
             other_arm = "left" if start_arm == "right" else "right"
 
             if not self.can_reach(other_arm, end_location):
-                raise ValueError(
-                    f"Neither arm can reach destination: {end_location}"
-                )
+                raise ValueError(f"No arm can reach destination: {end_location}")
 
+            plan.append(("pick", start_location, start_arm))
             plan.append(("place", self.HANDOFF_LOCATION, start_arm))
             plan.append(("pick", self.HANDOFF_LOCATION, other_arm))
             plan.append(("place", end_location, other_arm))
+            return
+
+        plan.append(("pick", start_location, arm))
+        plan.append(("place", end_location, arm))
 
     def move_to_square(self, location, arm_side):
         movement = self.get_movement(arm_side)
@@ -107,9 +175,19 @@ class ChessOrchestrator:
             x, y = self.HANDOFF_LOCATION
 
         elif location[0] == "graveyard":
-            index = location[1]
-            x = self.GRAVEYARD_X0 + index * self.GRAVEYARD_PITCH
-            y = self.GRAVEYARD_Y
+            side = location[1]
+            slot = location[2]
+
+            sign = 1.0 if side == "right" else -1.0
+
+            board_w = 8 * self.SQUARE + 0.018
+            col, row = divmod(slot, 8)
+
+            x = sign * (
+                board_w / 2 + (col + 0.5) * self.SQUARE
+            )
+
+            y = self.BOARD_Y0 + (row + 0.5) * self.SQUARE
 
         else:
             x, y = self.board_conversion(location)
@@ -120,6 +198,7 @@ class ChessOrchestrator:
         return movement.move_to(target)
     
     def create_move_plan(self, uci_move):
+        self.pending_graveyard_locations = []
         move = chess.Move.from_uci(uci_move)
 
         if move not in self.board.legal_moves:
@@ -235,6 +314,8 @@ class ChessOrchestrator:
         if move not in self.board.legal_moves:
             raise ValueError(f"Cannot commit illegal move: {move}")
 
+        location_index = 0
+
         if self.board.is_capture(move):
             captured_square = move.to_square
 
@@ -248,10 +329,11 @@ class ChessOrchestrator:
             captured_piece = self.board.piece_at(captured_square)
 
             if captured_piece is not None:
-                graveyard_location = (
-                    "graveyard",
-                    self.CAPTURE_GRAVEYARD_START + len(self.graveyard)
-                )
+                if location_index >= len(self.pending_graveyard_locations):
+                    raise ValueError("Missing graveyard location for captured piece")
+
+                graveyard_location = self.pending_graveyard_locations[location_index]
+                location_index += 1
 
                 self.graveyard.append((
                     captured_piece.piece_type,
@@ -260,10 +342,10 @@ class ChessOrchestrator:
                 ))
 
         if move.promotion:
-            pawn_graveyard = (
-                "graveyard",
-                self.CAPTURE_GRAVEYARD_START + len(self.graveyard)
-            )
+            if location_index >= len(self.pending_graveyard_locations):
+                raise ValueError("Missing graveyard location for promoted pawn")
+
+            pawn_graveyard = self.pending_graveyard_locations[location_index]
 
             self.graveyard.append((
                 chess.PAWN,
@@ -271,6 +353,7 @@ class ChessOrchestrator:
                 pawn_graveyard
             ))
 
+        self.pending_graveyard_locations = []
         self.board.push(move)
 
     def execute_chess_move(self, uci_move):
@@ -365,6 +448,7 @@ class ChessOrchestrator:
         movement = self.get_movement(arm_side)
 
         if piece_type is None:
+
             if location == self.HANDOFF_LOCATION:
                 piece_type = self.held_piece_type
 
@@ -372,24 +456,37 @@ class ChessOrchestrator:
                     raise ValueError("No piece type stored for handoff")
 
             elif location[0] == "graveyard":
-                for promotion_type, graveyard_location in self.PROMOTION_SLOTS.items():
-                    if graveyard_location == location:
-                        piece_type = promotion_type
-                        break
+                graveyard_entry = next(
+                    (
+                        entry for entry in self.graveyard
+                        if entry[2] == location
+                    ),
+                    None
+                )
+
+                if graveyard_entry is not None:
+                    piece_type = graveyard_entry[0]
+                else:
+                    for promotion_type, promotion_location in self.PROMOTION_SLOTS.items():
+                        if promotion_location[1] == location[2]:
+                            piece_type = promotion_type
+                            break
 
                 if piece_type is None:
-                    raise ValueError(f"No promotion piece assigned to {location}")
+                    raise ValueError(f"No piece recorded at {location}")
 
             else:
                 square = chess.square(*location)
                 piece = self.board.piece_at(square)
 
                 if piece is None:
-                    raise ValueError(f"No piece at {chess.square_name(square)}")
+                    raise ValueError(
+                        f"No piece at {chess.square_name(square)}"
+                    )
 
                 piece_type = piece.piece_type
 
-            self.held_piece_type = piece_type
+        self.held_piece_type = piece_type
 
         return movement.toggle_grasp(piece_type)
 

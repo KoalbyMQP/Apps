@@ -220,7 +220,7 @@ class Robot:
         if self.first_turn:
             self.enter_home("right")
         else:
-            self.enter_home()
+            self.enter_move_hand_to_target()
 
     # ------------------------------------------------------------------ #
     # HOME
