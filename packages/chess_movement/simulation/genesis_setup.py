@@ -1,6 +1,7 @@
+import warnings
+warnings.filterwarnings("ignore", category=FutureWarning, module="torch.jit")
 import os
 import time
-import warnings
 import chess
 import genesis as gs
 import numpy as np
@@ -284,7 +285,7 @@ class GenesisSetup:
                                pos=(x, y, self.BOARD_TOP_Z + 0.0005),
                                euler=(0, 0, 0 if piece.color else 180),
                                **({"convexify": True} if self.PHYSICS_PIECES else
-                                  {"fixed": True, "collision": True})),
+                                  {"fixed": True, "collision": False})),
                 material=gs.materials.Rigid(rho=self.PIECE_RHO,
                                             friction=self.PIECE_FRICTION),
                 surface=gs.surfaces.Default(

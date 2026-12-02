@@ -112,7 +112,7 @@ class SimArmController(ArmController):
             if self._rack_cmd is not None:
                 # finger moves +1*ext along its local x (URDF axis "1 0 0"; q=0 retracted)
                 a = float(self.robot.get_dofs_position([self.magnet_dof_idx]).detach().cpu()[0])
-                lead = (self._rack_cmd - a) * 1.0
+                lead = max(0.0, (self._rack_cmd - a) * 1.0)
             self.attached.set_pos(pf + rf.apply(self._carry_off + np.array([lead, 0.0, 0.0])))
             self.attached.set_quat(np.roll((rf * self._carry_rot).as_quat(), 1))  # xyzw -> wxyz
 

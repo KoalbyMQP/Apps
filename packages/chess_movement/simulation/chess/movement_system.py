@@ -88,9 +88,9 @@ class MovementSystem:
         :param speed: rack cruise speed m/s (None = RACK_SPEED default).
         :return: True if the piece was grabbed, False if the press exceeded stroke.
         """
-        start_z = self.travel_z
+        start_z = self.arm.pad_world_z()
         target_z = self.BOARD_TOP_Z + PIECE_DIMS[piece_type][1]
-        press = start_z - target_z
+        press = self.arm.pad_world_z() - target_z
         if press > self.RACK_RETRACTED + self.STROKE_EPS:
             print(f"[grasp] SKIPPED {chess.piece_name(piece_type)}: press "
                   f"{press * 1000:.1f}mm exceeds rack stroke {self.RACK_RETRACTED * 1000:.1f}mm")
@@ -218,6 +218,7 @@ def main():
     # Move R_Rook to Swap
     r_ms.move_to((0.0889, 0.1096, 0.621))
     r_ms.toggle_grasp(chess.ROOK)
+    r_ms.waypoint("board")
     r_ms.move_to((0.0, 0.3151, 0.621)) # SWAP POINT
     r_ms.toggle_grasp(chess.ROOK)
     r_ms.waypoint("board")
@@ -225,6 +226,7 @@ def main():
     # Swap to LSO
     l_ms.move_to((0.0, 0.3151, 0.621))  # SWAP POINT
     l_ms.toggle_grasp(chess.ROOK)
+    l_ms.waypoint("board")
     l_ms.move_to((-0.0889, 0.1604, 0.63))
     l_ms.toggle_grasp(chess.ROOK)
     l_ms.waypoint("board")
@@ -232,13 +234,15 @@ def main():
     # Move L-Rook to Swap
     l_ms.move_to((-0.0889, 0.1096, 0.621))
     l_ms.toggle_grasp(chess.ROOK)
-    l_ms.move_to((0.0, 0.3151, 0.621))
+    l_ms.waypoint("board")
+    l_ms.move_to((0.0, 0.3151, 0.621)) # SWAP POINT
     l_ms.toggle_grasp(chess.ROOK)
     l_ms.waypoint("board")
 
     # Swap to RSO
-    r_ms.move_to((0.0, 0.3151, 0.621))
+    r_ms.move_to((0.0, 0.3151, 0.621)) # SWAP POINT
     r_ms.toggle_grasp(chess.ROOK)
+    r_ms.waypoint("board")
     r_ms.move_to((0.0889, 0.1604, 0.63))
     r_ms.toggle_grasp(chess.ROOK)
     r_ms.waypoint("board")
