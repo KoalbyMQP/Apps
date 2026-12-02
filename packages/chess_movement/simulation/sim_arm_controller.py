@@ -139,7 +139,7 @@ class SimArmController(ArmController):
             self.robot.control_dofs_position([self._rack_cmd], [self.magnet_dof_idx])
             self.step()    # self.step (not scene.step): keeps the carry-snap live mid-press
         # Capped settle: hold the final setpoint; a press against a piece never reaches it.
-        for _ in range(300):
+        for _ in range(30):
             self._rack_cmd = v
             self.robot.control_dofs_position([v], [self.magnet_dof_idx])
             self.step()    # self.step (not scene.step): keeps the carry-snap live mid-press

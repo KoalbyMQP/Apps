@@ -29,7 +29,12 @@ class ArmController(ABC):
                               (-1.58, 0.6, -1.1, 0.0, 1.1),        # d8 (black queen)
                               (-1.58, -1.44, -1.58, -2.61, 1.58),   # grave 3
                               (-1.57, 0.2, -1.58, -1.93, 1.55),     # d1 (white queen)
-                              (-1.58, 0.17, -1.58, -1.32, 1.58))},  # d4 (mirror of e4)
+                              (-1.58, 0.17, -1.58, -1.32, 1.58),    # d4 (mirror of e4)
+                              (-1.57, 0.58, -0.85, 0.0, 0.85),      # swap pose (left, hand-posed pad-down; poser order had wx/wz swapped)
+                              (-1.58, 0.43, -1.58, -1.65, 1.58),    # manual A: close rank (pad y~0.11, Z~0.615 rack-0)
+                              (-1.58, 0.68, -1.00, 0.0, 1.00),      # manual B: back rank (pad y~0.284, Z~0.633 rack-0)
+                              (-1.58, 0.56, -1.58, -0.67, 1.58),    # manual C: mid (pad y~0.200, Z~0.615 rack-0)
+                              (-1.58, -0.67, -1.58, -2.61, 1.58))},  # rook hover (left, hand-posed pad-down; poser order had wx/wz swapped)
 
         "right": {"joints":
                       ["r_shoulder_x", "r_shoulder_y", "r_elbow_x", "r_wrist_z", "r_magnet"],
@@ -45,7 +50,12 @@ class ArmController(ABC):
                                (1.58, -0.6, -1.1, 0.0, -1.1),      # e8 (black king)
                                (1.58, 1.44, -1.58, 2.61, -1.58),   # grave 3
                                (1.57, -0.2, -1.58, 1.93, -1.55),   # e1 (white king)
-                               (1.58, -0.17, -1.58, 1.32, -1.58))},  # e4 (center of board)
+                               (1.58, -0.17, -1.58, 1.32, -1.58),   # e4 (center of board)
+                               (1.57, -0.58, -0.85, 0.0, -0.85),    # swap pose (right, hand-posed pad-down; poser order had wx/wz swapped)
+                               (1.58, -0.43, -1.58, 1.65, -1.58),   # manual A: close rank (pad y~0.11, Z~0.616 rack-0)
+                               (1.58, -0.68, -1.00, 0.0, -1.00),    # manual B: back rank (pad y~0.284, Z~0.634 rack-0)
+                               (1.58, -0.56, -1.58, 0.67, -1.58),    # manual C: mid (pad y~0.200, Z~0.616 rack-0)
+                               (1.58, 0.67, -1.58, 2.61, -1.58))},   # rook hover (right, hand-posed pad-down; poser order had wx/wz swapped)
     }
 
     # Positional Information:
@@ -62,13 +72,13 @@ class ArmController(ABC):
     IK_GATE_ROT = 20.0  # deg
 
     # Motion limits:
-    ARM_SPEED = 10#3  # rad/s cruise
-    ARM_ACCEL = 10#1  # rad/s^2
-    RACK_SPEED = 1#0.05  # m/s cruise (URDF velocity limit on the rack joint is 0.1)
-    RACK_ACCEL = 0.5  # m/s^2
+    ARM_SPEED = 100#3  # rad/s cruise
+    ARM_ACCEL = 20#1  # rad/s^2
+    RACK_SPEED = 0.1 #0.05  # m/s cruise (URDF velocity limit on the rack joint is 0.1)
+    RACK_ACCEL = 5  # m/s^2
     DT = 0.005  # control tick (sim: physics dt; hardware: its own loop rate)
     SETTLE_TOL = 0.01  # rad, "arrived" threshold
-    SETTLE_MAX_TICKS = 300  # give up waiting after this many ticks
+    SETTLE_MAX_TICKS = 30  # give up waiting after this many ticks
 
 # Constructor ==========================================================================================================
 

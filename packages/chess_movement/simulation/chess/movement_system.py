@@ -209,70 +209,42 @@ def main():
     r_ms = MovementSystem(r_arm)
     l_ms = MovementSystem(l_arm)
 
-    # Test Right -------------------------------------------------------------------------------------------------------
-
-    """# Operate Robot
-    r_ms.waypoint("home")
-
-    # Move Pawn
-    r_ms.move_to((0.0127, 0.1350, 0.621))
-    r_ms.toggle_grasp(chess.PAWN)
-    r_ms.move_to((0.0127, 0.1858, 0.621))
-    r_ms.toggle_grasp(chess.PAWN)
-
-    # Move Rook
-    r_ms.move_to((0.0889, 0.1096, 0.621))
-    r_ms.toggle_grasp(chess.ROOK)
-    r_ms.move_to((0.0635, 0.1858, 0.621))
-    r_ms.toggle_grasp(chess.ROOK)
-
-    # Move Queen
-    r_ms.move_to((0.0127, 0.1096, 0.621))
-    r_ms.toggle_grasp(chess.KING)
-    r_ms.move_to((-0.0127, 0.1604, 0.621))
-    r_ms.toggle_grasp(chess.KING)
-
-    # Move Knight
-    r_ms.move_to((0.0635, 0.1096, 0.621))
-    r_ms.toggle_grasp(chess.KNIGHT)
-    r_ms.move_to((0.0381, 0.1604, 0.621))
-    r_ms.toggle_grasp(chess.KNIGHT)
-
-    # Home
-    r_ms.waypoint("board")
-    r_ms.home()"""
-
-    # Test Left  -------------------------------------------------------------------------------------------------------
+    # Test Swap --------------------------------------------------------------------------------------------------------
 
     # Operate Robot
+    r_ms.waypoint("home")
     l_ms.waypoint("home")
 
-    # Move Pawn
-    l_ms.move_to((-0.0127, 0.1350, 0.621))
-    l_ms.toggle_grasp(chess.PAWN)
-    l_ms.move_to((-0.0127, 0.1858, 0.621))
-    l_ms.toggle_grasp(chess.PAWN)
+    # Move R_Rook to Swap
+    r_ms.move_to((0.0889, 0.1096, 0.621))
+    r_ms.toggle_grasp(chess.ROOK)
+    r_ms.move_to((0.0, 0.3151, 0.621)) # SWAP POINT
+    r_ms.toggle_grasp(chess.ROOK)
+    r_ms.waypoint("board")
 
-    # Move Rook
+    # Swap to LSO
+    l_ms.move_to((0.0, 0.3151, 0.621))  # SWAP POINT
+    l_ms.toggle_grasp(chess.ROOK)
+    l_ms.move_to((-0.0889, 0.1604, 0.63))
+    l_ms.toggle_grasp(chess.ROOK)
+    l_ms.waypoint("board")
+
+    # Move L-Rook to Swap
     l_ms.move_to((-0.0889, 0.1096, 0.621))
     l_ms.toggle_grasp(chess.ROOK)
-    l_ms.move_to((-0.0635, 0.1858, 0.621))
+    l_ms.move_to((0.0, 0.3151, 0.621))
     l_ms.toggle_grasp(chess.ROOK)
+    l_ms.waypoint("board")
 
-    # Move Queen
-    l_ms.move_to((-0.0127, 0.1096, 0.621))
-    l_ms.toggle_grasp(chess.KING)
-    l_ms.move_to((0.0127, 0.1604, 0.621))
-    l_ms.toggle_grasp(chess.KING)
-
-    # Move Knight
-    l_ms.move_to((-0.0635, 0.1096, 0.621))
-    l_ms.toggle_grasp(chess.KNIGHT)
-    l_ms.move_to((-0.0381, 0.1604, 0.621))
-    l_ms.toggle_grasp(chess.KNIGHT)
+    # Swap to RSO
+    r_ms.move_to((0.0, 0.3151, 0.621))
+    r_ms.toggle_grasp(chess.ROOK)
+    r_ms.move_to((0.0889, 0.1604, 0.63))
+    r_ms.toggle_grasp(chess.ROOK)
+    r_ms.waypoint("board")
 
     # Home
-    l_ms.waypoint("board")
+    r_ms.home()
     l_ms.home()
 
 if __name__ == "__main__":
