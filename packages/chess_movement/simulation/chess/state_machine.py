@@ -357,6 +357,16 @@ class Robot:
     def handle_lift_complete(self):
         if self.holding_piece:
             # just grasped: carry piece to its destination
+            # handoff leg: retract to board waypoint first, so the swap swing
+            # never crosses the board with the held piece at sweep height
+            if self.plan and self.plan[0][0] == "place" \
+                    and self.plan[0][1] == self.chess.HANDOFF_LOCATION:
+                self.chess.go_to_waypoint(self.current_arm_side, start="board")
+            # receiver leg: just picked the piece up at the swap point, so
+            # return to waypoint before crossing the board with it
+            elif self.current_action == "pick" \
+                    and self.current_square == self.chess.HANDOFF_LOCATION:
+                self.chess.go_to_waypoint(self.current_arm_side, start="board")
             self.enter_move_hand_to_target()
         else:
             if self.plan:
